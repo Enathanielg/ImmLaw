@@ -68,13 +68,16 @@ class UpdateManager:
             for source in DEFAULT_SOURCES.values():
                 result = source.fetch()
                 new_items = self._state.filter_new_items(result.items)
-                results.append(SourceResult(result.source_name, new_items, result.errors))
+                results.append(
+                    SourceResult(result.source_name, result.source_url, new_items, result.errors)
+                )
             if results:
                 self._state.save(self.state_path)
             self._results = results
             self._last_refreshed = datetime.now(timezone.utc)
             return [
-                SourceResult(r.source_name, list(r.items), list(r.errors)) for r in self._results
+                SourceResult(r.source_name, r.source_url, list(r.items), list(r.errors))
+                for r in self._results
             ]
 
     def get_results(self) -> tuple[list[SourceResult], datetime | None]:
@@ -82,7 +85,10 @@ class UpdateManager:
 
         with self._lock:
             return (
-                [SourceResult(r.source_name, list(r.items), list(r.errors)) for r in self._results],
+                [
+                    SourceResult(r.source_name, r.source_url, list(r.items), list(r.errors))
+                    for r in self._results
+                ],
                 self._last_refreshed,
             )
 
@@ -195,6 +201,16 @@ def _render_dashboard_html(
         "        margin-bottom: 0.5rem;",
         "        font-size: 1.25rem;",
         "      }",
+        "      .source .source-link {",
+        "        display: inline-block;",
+        "        margin-bottom: 0.75rem;",
+        "        font-size: 0.95rem;",
+        "        color: #1d4ed8;",
+        "        text-decoration: none;",
+        "      }",
+        "      .source .source-link:hover {",
+        "        text-decoration: underline;",
+        "      }",
         "      .source time {",
         "        display: block;",
         "        font-size: 0.9rem;",
@@ -282,6 +298,10 @@ def _render_dashboard_html(
         rendered_any = True
         parts.append("      <article class=\"source\">")
         parts.append(f"        <h2>{html.escape(result.source_name)}</h2>")
+        if result.source_url:
+            parts.append(
+                f"        <a class=\"source-link\" href=\"{html.escape(result.source_url)}\" target=\"_blank\" rel=\"noopener\">View official source</a>"
+            )
         if result.items:
             item_count = len(result.items)
             plural = "s" if item_count != 1 else ""
@@ -375,6 +395,7 @@ if Flask:  # pragma: no cover - exercised when Flask is available
                 "sources": [
                     {
                         "source": result.source_name,
+                        "source_url": result.source_url,
                         "items": [_item_to_dict(item) for item in result.items],
                         "errors": result.errors,
                     }
@@ -439,6 +460,7 @@ def _build_handler(manager: UpdateManager):
                     "sources": [
                         {
                             "source": result.source_name,
+                            "source_url": result.source_url,
                             "items": [_item_to_dict(item) for item in result.items],
                             "errors": result.errors,
                         }

@@ -25,15 +25,16 @@ class BaseSource(ABC):
 
     name: str
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, info_url: str | None = None) -> None:
         self.name = name
+        self.info_url = info_url
 
     def fetch(self) -> SourceResult:
         try:
             items = list(self._fetch_items())
-            return SourceResult(self.name, items, [])
+            return SourceResult(self.name, self.info_url, items, [])
         except Exception as exc:  # pragma: no cover - defensive path
-            return SourceResult(self.name, [], [f"{type(exc).__name__}: {exc}"])
+            return SourceResult(self.name, self.info_url, [], [f"{type(exc).__name__}: {exc}"])
 
     @abstractmethod
     def _fetch_items(self) -> Iterable[UpdateItem]:
@@ -43,8 +44,14 @@ class BaseSource(ABC):
 class RSSSource(BaseSource):
     """Fetches updates from an RSS or Atom feed."""
 
-    def __init__(self, name: str, feed_url: str, summary_field: str | None = "description") -> None:
-        super().__init__(name)
+    def __init__(
+        self,
+        name: str,
+        feed_url: str,
+        summary_field: str | None = "description",
+        info_url: str | None = None,
+    ) -> None:
+        super().__init__(name, info_url or feed_url)
         self.feed_url = feed_url
         self.summary_field = summary_field
 
@@ -108,8 +115,13 @@ class RSSSource(BaseSource):
 class LocalPDFListSource(BaseSource):
     """Reads precedent decisions from a newline-delimited list of PDF URLs."""
 
-    def __init__(self, path: Path, name: str = "EOIR Precedent Decisions") -> None:
-        super().__init__(name)
+    def __init__(
+        self,
+        path: Path,
+        name: str = "EOIR Precedent Decisions",
+        info_url: str | None = "https://www.justice.gov/eoir/precedent-decisions",
+    ) -> None:
+        super().__init__(name, info_url)
         self.path = path
 
     def _fetch_items(self) -> Iterable[UpdateItem]:
@@ -135,17 +147,29 @@ class RecentFederalRegisterSource(RSSSource):
         )
         start_date = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
         feed_url = url.format(start=start_date, term=search_term)
-        super().__init__("Federal Register", feed_url)
+        info_url = (
+            "https://www.federalregister.gov/documents/search?"
+            f"conditions%5Bpublication_date%5D%5Bgte%5D={start_date}&conditions%5Bterm%5D={search_term}"
+        )
+        super().__init__("Federal Register", feed_url, info_url=info_url)
 
 
 class USCISNewsSource(RSSSource):
     def __init__(self) -> None:
-        super().__init__("USCIS Newsroom", "https://www.uscis.gov/newsroom/rss-feed/AllNews")
+        super().__init__(
+            "USCIS Newsroom",
+            "https://www.uscis.gov/newsroom/rss-feed/AllNews",
+            info_url="https://www.uscis.gov/newsroom",
+        )
 
 
 class EOIRPolicyMemosSource(RSSSource):
     def __init__(self) -> None:
-        super().__init__("EOIR Policy Updates", "https://www.justice.gov/eoir/page/rss.xml?path=policy-memos")
+        super().__init__(
+            "EOIR Policy Updates",
+            "https://www.justice.gov/eoir/page/rss.xml?path=policy-memos",
+            info_url="https://www.justice.gov/eoir/policy-manual/volume-1/part-ii",
+        )
 
 
 DEFAULT_SOURCES: dict[str, BaseSource] = {

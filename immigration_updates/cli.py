@@ -76,10 +76,10 @@ def main(argv: Iterable[str] | None = None) -> int:
         result = source.fetch()
         items = _filter_items(result.items, since_dt, args.max_items)
         if args.no_state:
-            result = SourceResult(result.source_name, items, result.errors)
+            result = SourceResult(result.source_name, result.source_url, items, result.errors)
         else:
             new_items = state.filter_new_items(items)
-            result = SourceResult(result.source_name, new_items, result.errors)
+            result = SourceResult(result.source_name, result.source_url, new_items, result.errors)
         results.append(result)
 
     if not args.no_state:
@@ -114,6 +114,7 @@ def _results_to_json(results: Iterable[SourceResult]) -> str:
         payload.append(
             {
                 "source": result.source_name,
+                "source_url": result.source_url,
                 "items": [_item_to_dict(item) for item in result.items],
                 "errors": result.errors,
             }
@@ -138,6 +139,8 @@ def _print_results(results: Iterable[SourceResult]) -> None:
     for result in results:
         header = f"=== {result.source_name} ==="
         print(header)
+        if result.source_url:
+            print(f"Source: {result.source_url}")
         if not result.items:
             print("No new items.")
         for item in result.items:

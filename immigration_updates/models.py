@@ -29,5 +29,6 @@ class SourceResult:
     """Holds the results returned from a source fetch."""
 
     source_name: str
+    source_url: str | None
     items: list[UpdateItem]
     errors: list[str]
