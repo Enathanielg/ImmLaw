@@ -37,3 +37,6 @@ Issues = "https://example.com/immigration-law-updates/issues"
 
 [tool.setuptools.packages.find]
 include = ["immigration_updates"]
+
+[tool.setuptools.package-data]
+immigration_updates = ["data/*.txt"]

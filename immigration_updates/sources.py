@@ -14,6 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from importlib import resources
+
 from .models import SourceResult, UpdateItem
 
 USER_AGENT = "ImmigrationUpdatesBot/1.0 (+https://example.com)"
@@ -117,17 +119,26 @@ class LocalPDFListSource(BaseSource):
 
     def __init__(
         self,
-        path: Path,
+        path: Path | str | None = None,
         name: str = "EOIR Precedent Decisions",
         info_url: str | None = "https://www.justice.gov/eoir/precedent-decisions",
     ) -> None:
         super().__init__(name, info_url)
-        self.path = path
+        self.path = Path(path) if path is not None else None
+
+    def _load_text(self) -> str:
+        if self.path is not None:
+            if not self.path.exists():
+                raise FileNotFoundError(f"PDF list not found: {self.path}")
+            return self.path.read_text(encoding="utf-8")
+
+        data_dir = resources.files("immigration_updates").joinpath("data", "extracted_pdf_links.txt")
+        if not data_dir.exists():
+            raise FileNotFoundError("Bundled PDF list resource not found.")
+        return data_dir.read_text(encoding="utf-8")
 
     def _fetch_items(self) -> Iterable[UpdateItem]:
-        if not self.path.exists():
-            raise FileNotFoundError(f"PDF list not found: {self.path}")
-        for raw_line in self.path.read_text(encoding="utf-8").splitlines():
+        for raw_line in self._load_text().splitlines():
             url = raw_line.strip()
             if not url:
                 continue
@@ -176,7 +187,7 @@ DEFAULT_SOURCES: dict[str, BaseSource] = {
     "uscis": USCISNewsSource(),
     "eoir_policy": EOIRPolicyMemosSource(),
     "federal_register": RecentFederalRegisterSource(),
-    "bia_precedent": LocalPDFListSource(Path("extracted_pdf_links.txt")),
+    "bia_precedent": LocalPDFListSource(),
 }
 
 
