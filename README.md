@@ -82,8 +82,8 @@ python -m immigration_updates --sources uscis federal_register
 
 The available source keys are:
 
-* `uscis` – [USCIS newsroom](https://www.uscis.gov/newsroom) ([RSS feed](https://www.uscis.gov/newsroom/rss-feed/AllNews))
-* `eoir_policy` – [EOIR policy manual updates](https://www.justice.gov/eoir/policy-manual/volume-1/part-ii) ([RSS feed](https://www.justice.gov/eoir/page/rss.xml?path=policy-memos))
+* `uscis` – [USCIS newsroom](https://www.uscis.gov/newsroom) ([RSS feed](https://www.uscis.gov/newsroom/rss-feed/all-news))
+* `eoir_policy` – [EOIR policy manual updates](https://www.justice.gov/eoir/policy-manual/volume-1/part-ii) ([RSS feed](https://www.justice.gov/eoir/page/rss.xml?path=/eoir-operating-policies-and-procedures-memoranda))
 * `federal_register` – [Federal Register search for “immigration”](https://www.federalregister.gov/documents/search?conditions%5Bterm%5D=immigration) ([RSS feed](https://www.federalregister.gov/documents/search.rss?conditions%5Bterm%5D=immigration))
 * `bia_precedent` – [Board of Immigration Appeals precedent decisions](https://www.justice.gov/eoir/precedent-decisions) loaded from the bundled `immigration_updates/data/extracted_pdf_links.txt` list
 

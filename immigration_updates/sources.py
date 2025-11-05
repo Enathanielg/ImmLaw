@@ -58,27 +58,33 @@ class RSSSource(BaseSource):
         self.summary_field = summary_field
 
     def _fetch_items(self) -> Iterable[UpdateItem]:
-        request = Request(self.feed_url, headers={"User-Agent": USER_AGENT})
+        yield from self._fetch_from_url(self.feed_url)
+
+    def _fetch_from_url(self, feed_url: str) -> Iterable[UpdateItem]:
+        request = Request(feed_url, headers={"User-Agent": USER_AGENT})
         try:
             with urlopen(request, timeout=DEFAULT_TIMEOUT) as response:
                 content_type = response.headers.get("Content-Type", "application/xml")
                 data = response.read()
         except HTTPError as exc:
-            raise RuntimeError(f"HTTP error {exc.code} while fetching {self.feed_url}") from exc
+            raise RuntimeError(f"HTTP error {exc.code} while fetching {feed_url}") from exc
         except URLError as exc:
-            raise RuntimeError(f"Network error while fetching {self.feed_url}: {exc.reason}") from exc
+            raise RuntimeError(f"Network error while fetching {feed_url}: {exc.reason}") from exc
 
         text = data.decode("utf-8", errors="ignore")
         # Try to parse as JSON feed first for modern endpoints.
         if "application/json" in content_type or text.strip().startswith("{"):
             yield from self._parse_json_feed(text)
         else:
-            yield from self._parse_xml_feed(text)
+            yield from self._parse_xml_feed(text, feed_url)
 
-    def _parse_xml_feed(self, text: str) -> Iterable[UpdateItem]:
+    def _parse_xml_feed(self, text: str, feed_url: str) -> Iterable[UpdateItem]:
         import xml.etree.ElementTree as ET
 
-        root = ET.fromstring(text)
+        try:
+            root = ET.fromstring(text)
+        except ET.ParseError as exc:  # pragma: no cover - defensive
+            raise RuntimeError(f"Failed to parse XML feed from {feed_url}: {exc}") from exc
         channel = root.find("channel")
         if channel is None:
             entries = root.findall("{http://www.w3.org/2005/Atom}entry")
@@ -165,20 +171,58 @@ class RecentFederalRegisterSource(RSSSource):
         super().__init__("Federal Register", feed_url, info_url=info_url)
 
 
-class USCISNewsSource(RSSSource):
+class FallbackRSSSource(RSSSource):
+    """RSS source that tries multiple feed URLs until one succeeds."""
+
+    def __init__(
+        self,
+        name: str,
+        feed_urls: list[str],
+        summary_field: str | None = "description",
+        info_url: str | None = None,
+    ) -> None:
+        if not feed_urls:
+            raise ValueError("feed_urls must not be empty")
+        self.feed_urls = feed_urls
+        super().__init__(name, feed_urls[0], summary_field=summary_field, info_url=info_url)
+
+    def _fetch_items(self) -> Iterable[UpdateItem]:
+        errors: list[str] = []
+        last_exc: Exception | None = None
+        for url in self.feed_urls:
+            try:
+                for item in super()._fetch_from_url(url):
+                    yield item
+                # Update the active feed URL so future runs skip the failed options.
+                self.feed_url = url
+                return
+            except Exception as exc:  # pragma: no cover - defensive
+                errors.append(f"{url}: {exc}")
+                last_exc = exc
+        if last_exc:
+            raise RuntimeError("; ".join(errors)) from last_exc
+
+
+class USCISNewsSource(FallbackRSSSource):
     def __init__(self) -> None:
         super().__init__(
             "USCIS Newsroom",
-            "https://www.uscis.gov/newsroom/rss-feed/AllNews",
+            [
+                "https://www.uscis.gov/newsroom/rss-feed/all-news",
+                "https://www.uscis.gov/newsroom/rss-feed/AllNews",
+            ],
             info_url="https://www.uscis.gov/newsroom",
         )
 
 
-class EOIRPolicyMemosSource(RSSSource):
+class EOIRPolicyMemosSource(FallbackRSSSource):
     def __init__(self) -> None:
         super().__init__(
             "EOIR Policy Updates",
-            "https://www.justice.gov/eoir/page/rss.xml?path=policy-memos",
+            [
+                "https://www.justice.gov/eoir/page/rss.xml?path=/eoir-operating-policies-and-procedures-memoranda",
+                "https://www.justice.gov/eoir/page/rss.xml?path=policy-memos",
+            ],
             info_url="https://www.justice.gov/eoir/policy-manual/volume-1/part-ii",
         )
 
