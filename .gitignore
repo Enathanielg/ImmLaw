@@ -1,4 +1,9 @@
 __pycache__/
 *.pyc
-.immigration_updates_state.json
-.immigration_updates_env/
+.env
+.env.*
+node_modules/
+.next/
+.pgdata
+.DS_Store
+infra/dev.env
