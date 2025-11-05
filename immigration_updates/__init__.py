@@ -3,7 +3,9 @@
 from .cli import main
 from . import web as _web
 
-__all__ = ["main"]
+__all__ = ["__version__", "main"]
+
+__version__ = "0.1.0"
 
 create_app = getattr(_web, "create_app", None)  # type: ignore[assignment]
 if create_app is not None:

@@ -14,19 +14,42 @@ already been seen so that subsequent runs only display new material.
 
 ## Installation
 
-The command-line tool uses only the Python standard library. To run it,
-ensure you have Python 3.11 or later available. The optional dashboard
-can take advantage of Flask for development niceties, but it will also
-run with a built-in HTTP server if Flask is unavailable. Install Flask
-if you want to use its reloader or templating support:
+### Option A: Run the bundled installer (recommended for non-technical users)
+
+1. Download the latest release zip archive and extract it to a convenient
+   folder such as your desktop or documents directory.
+2. Double-click `install_app.py` inside the extracted folder (or run
+   `python install_app.py --start-dashboard` from a terminal). The script
+   sets up a private `.immigration_updates_env` virtual environment,
+   installs the package, and optionally launches the dashboard for you.
+3. After the installer completes you will find two launchers inside the
+   `.immigration_updates_env/bin` (macOS/Linux) or
+   `.immigration_updates_env\Scripts` (Windows) folder:
+   * `immigration-updates` – runs the command-line fetcher
+   * `immigration-updates-web` – starts the twice-daily refreshing dashboard
+
+You can create shortcuts to those launchers so future runs are a
+double-click away. Re-run `install_app.py` whenever you download an
+updated release to upgrade the environment in-place.
+
+### Option B: Install via `pip`
+
+If you are comfortable with the terminal, install the package directly:
 
 ```bash
-pip install flask
+pip install immigration-law-updates[web]
 ```
 
-Clone or copy the repository and install any optional dependencies your
-environment may require to reach the tracked RSS feeds (for example,
-configuring proxies for `justice.gov` and `uscis.gov`).
+The optional `[web]` extra adds Flask for the development server; omit it
+to rely solely on the built-in standard-library server. Installing from a
+checked-out copy of this repository works the same way:
+
+```bash
+pip install .[web]
+```
+
+Ensure the host machine can reach the tracked RSS feeds—some networks may
+require proxy configuration to access `justice.gov` or `uscis.gov`.
 
 ## Usage
 
@@ -101,6 +124,22 @@ python -m immigration_updates.web --host 127.0.0.1 --port 8000
 The fallback server uses the same update logic and twice-daily refresh
 loop. The UI is rendered server-side with standard library utilities, so
 all functionality remains available even without Flask.
+
+## Packaging for distribution
+
+Maintainers can produce installable artifacts using the standard Python
+packaging toolchain. From the project root:
+
+```bash
+python -m pip install --upgrade build
+python -m build
+```
+
+The command creates wheel and source archives in the `dist/` directory
+that you can upload to a release or a private package index. End users
+who download the wheel can install it directly with `pip install <wheel>`
+and immediately access the `immigration-updates` and
+`immigration-updates-web` entry points.
 
 ## Extending
 

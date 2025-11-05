@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "immigration-law-updates"
+version = "0.1.0"
+description = "Track recent U.S. immigration law updates from EOIR, USCIS, and the Federal Register."
+readme = "README.md"
+authors = [
+  { name = "Immigration Law Updates Maintainers" }
+]
+requires-python = ">=3.11"
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+  "Topic :: Office/Business :: News/Diary"
+]
+dependencies = []
+
+[project.optional-dependencies]
+web = [
+  "flask>=2.3"
+]
+
+[project.scripts]
+immigration-updates = "immigration_updates.cli:main"
+immigration-updates-web = "immigration_updates.web:main"
+
+[project.urls]
+Homepage = "https://example.com/immigration-law-updates"
+Source = "https://example.com/immigration-law-updates/source"
+Issues = "https://example.com/immigration-law-updates/issues"
+
+[tool.setuptools.packages.find]
+include = ["immigration_updates"]
